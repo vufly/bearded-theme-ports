@@ -43,4 +43,5 @@ unzip -q "$ARCHIVE_PATH" -d "$EXTRACT_DIR"
 cp -R "$EXTRACT_DIR/." "$TARGET_DIR/"
 
 printf 'Installed Zellij themes into %s\n' "$TARGET_DIR"
-printf 'Activate one in your zellij config.kdl with:  theme "<slug>"\n'
+printf 'Activate a multiplexer theme in config.kdl with:  theme "<slug>"\n'
+printf 'For zellij terminal, merge the snippet from %s/terminal/<slug>.kdl into config.kdl.\n' "$TARGET_DIR"

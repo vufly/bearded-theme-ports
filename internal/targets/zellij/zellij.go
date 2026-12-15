@@ -1,11 +1,6 @@
-// Package zellij renders Bearded Theme variants into Zellij KDL theme files.
-//
-// We emit the "legacy" theme schema (fg/bg + 8 ANSI + orange) rather than the
-// newer UI-component schema because it is still fully supported, compiles
-// cleanly on every Zellij version, and is what the wider theme ecosystem
-// (dracula, gruvbox, tokyonight, catppuccin) ships. Users drop the files into
-// `~/.config/zellij/themes/` and select one via `theme "<slug>"` in
-// `config.kdl`.
+// Package zellij renders legacy multiplexer themes and terminal window color
+// overrides for Zellij. The terminal snippets go in a subdirectory so they
+// stay separate from the loadable themes.
 package zellij
 
 import (
@@ -26,27 +21,30 @@ func Build(root string, themes []model.ThemeFile) ([]string, error) {
 	if err := os.RemoveAll(outputDir); err != nil {
 		return nil, err
 	}
-	if err := os.MkdirAll(outputDir, 0o755); err != nil {
+	terminalDir := filepath.Join(outputDir, "terminal")
+	if err := os.MkdirAll(terminalDir, 0o755); err != nil {
 		return nil, err
 	}
 
-	paths := make([]string, 0, len(themes))
+	paths := make([]string, 0, 2*len(themes))
 	for _, theme := range themes {
-		outputPath := filepath.Join(outputDir, theme.Slug+".kdl")
-		content, err := render(theme)
-		if err != nil {
-			return nil, fmt.Errorf("render %s: %w", theme.Slug, err)
-		}
-		if err := os.WriteFile(outputPath, content, 0o644); err != nil {
+		name := theme.Slug + ".kdl"
+		mux, window := render(theme)
+		muxPath := filepath.Join(outputDir, name)
+		windowPath := filepath.Join(terminalDir, name)
+		if err := os.WriteFile(muxPath, mux, 0o644); err != nil {
 			return nil, err
 		}
-		paths = append(paths, outputPath)
+		if err := os.WriteFile(windowPath, window, 0o644); err != nil {
+			return nil, err
+		}
+		paths = append(paths, muxPath, windowPath)
 	}
 
 	return paths, nil
 }
 
-func render(input model.ThemeFile) ([]byte, error) {
+func render(input model.ThemeFile) (mux, window []byte) {
 	terminal := palette.FromVSCode(input.Theme)
 
 	// Zellij expects one "orange" slot alongside the 8 canonical ANSI
@@ -54,27 +52,35 @@ func render(input model.ThemeFile) ([]byte, error) {
 	// falling back to a generic CSS orange.
 	orange := pickOrange(input.Theme.Colors, terminal.Ansi[3], terminal.Background)
 
-	var buffer bytes.Buffer
-	fmt.Fprintf(&buffer, "// name: %s\n", strutil.FormatThemeName(input.Slug))
-	fmt.Fprintf(&buffer, "// upstream: %s\n\n", source.UpstreamRepoURL)
+	header := fmt.Sprintf("// name: %s\n// upstream: %s\n\n", strutil.FormatThemeName(input.Slug), source.UpstreamRepoURL)
 
-	fmt.Fprintln(&buffer, "themes {")
-	fmt.Fprintf(&buffer, "    %s {\n", input.Slug)
-	fmt.Fprintf(&buffer, "        fg %q\n", terminal.Foreground)
-	fmt.Fprintf(&buffer, "        bg %q\n", terminal.Background)
-	fmt.Fprintf(&buffer, "        black %q\n", terminal.Ansi[0])
-	fmt.Fprintf(&buffer, "        red %q\n", terminal.Ansi[1])
-	fmt.Fprintf(&buffer, "        green %q\n", terminal.Ansi[2])
-	fmt.Fprintf(&buffer, "        yellow %q\n", terminal.Ansi[3])
-	fmt.Fprintf(&buffer, "        blue %q\n", terminal.Ansi[4])
-	fmt.Fprintf(&buffer, "        magenta %q\n", terminal.Ansi[5])
-	fmt.Fprintf(&buffer, "        cyan %q\n", terminal.Ansi[6])
-	fmt.Fprintf(&buffer, "        white %q\n", terminal.Ansi[7])
-	fmt.Fprintf(&buffer, "        orange %q\n", orange)
-	fmt.Fprintln(&buffer, "    }")
-	fmt.Fprintln(&buffer, "}")
+	var muxBuffer bytes.Buffer
+	muxBuffer.WriteString(header)
+	fmt.Fprintln(&muxBuffer, "themes {")
+	fmt.Fprintf(&muxBuffer, "    %s {\n", input.Slug)
+	fmt.Fprintf(&muxBuffer, "        fg %q\n", terminal.Foreground)
+	fmt.Fprintf(&muxBuffer, "        bg %q\n", terminal.Background)
+	for i, label := range palette.AnsiLabels {
+		fmt.Fprintf(&muxBuffer, "        %s %q\n", label, terminal.Ansi[i])
+	}
+	fmt.Fprintf(&muxBuffer, "        orange %q\n", orange)
+	muxBuffer.WriteString("    }\n}\n")
 
-	return buffer.Bytes(), nil
+	var windowBuffer bytes.Buffer
+	windowBuffer.WriteString(header)
+	windowBuffer.WriteString("terminal {\n    theme {\n")
+	fmt.Fprintf(&windowBuffer, "        foreground %q\n", terminal.Foreground)
+	fmt.Fprintf(&windowBuffer, "        background %q\n", terminal.Background)
+	fmt.Fprintf(&windowBuffer, "        cursor %q\n", terminal.CursorBg)
+	for i, label := range palette.AnsiLabels {
+		fmt.Fprintf(&windowBuffer, "        %s %q\n", label, terminal.Ansi[i])
+	}
+	for i, label := range palette.AnsiLabels {
+		fmt.Fprintf(&windowBuffer, "        bright_%s %q\n", label, terminal.Bright[i])
+	}
+	windowBuffer.WriteString("    }\n}\n")
+
+	return muxBuffer.Bytes(), windowBuffer.Bytes()
 }
 
 // pickOrange tries VS Code UI keys that are usually orange-ish in Bearded

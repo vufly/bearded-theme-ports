@@ -67,7 +67,7 @@ go run . list targets
 | Windows Terminal | Terminal | VS Code | `dist/windows-terminal/` | `bearded-theme-ports-windows-terminal.zip` | No |
 | Firefox Color | Browser theme | VS Code | `dist/firefox-color/` | `bearded-theme-ports-firefox-color.zip` | No |
 | Termux | Mobile terminal | VS Code | `dist/termux/` | `bearded-theme-ports-termux.zip` | Yes (sh) |
-| Zellij | Terminal multiplexer | VS Code | `dist/zellij/` | `bearded-theme-ports-zellij.zip` | Yes |
+| Zellij | Multiplexer and terminal | VS Code | `dist/zellij/` | `bearded-theme-ports-zellij.zip` | Yes |
 | Lazygit | Git TUI | VS Code | `dist/lazygit/` | `bearded-theme-ports-lazygit.zip` | No |
 | Delta | Git diff pager | VS Code | `dist/delta/` | `bearded-theme-ports-delta.zip` | Yes |
 | tmTheme | Theme format | VS Code | `dist/tmtheme/` | `bearded-theme-ports-tmtheme.zip` | No |
@@ -854,14 +854,14 @@ powershell -ExecutionPolicy Bypass -Command "$tmp = Join-Path ([System.IO.Path]:
 ### 🪟 Multiplexers
 
 <details>
-<summary><strong>Zellij</strong> — KDL themes for the Zellij multiplexer</summary>
+<summary><strong>Zellij</strong> — multiplexer themes and terminal window colors</summary>
 
-Generates [Zellij](https://zellij.dev/) theme files in the legacy KDL
-schema (`fg`, `bg`, 8 ANSI colors, plus `orange`). The legacy schema is the
-one virtually every published Zellij theme pack uses (dracula, gruvbox,
-catppuccin, tokyonight) and is fully supported on current Zellij releases.
-
-Install scripts download latest `bearded-theme-ports-zellij.zip` and drop `.kdl` files into `${XDG_CONFIG_HOME:-~/.config}/zellij/themes/`.
+`go run . build zellij` generates two KDL files per variant: a legacy
+[Zellij multiplexer theme](https://zellij.dev/documentation/themes.html) in
+`dist/zellij/` and a [terminal window color snippet](https://zellij.dev/documentation/terminal-options.html#theme)
+in `dist/zellij/terminal/`. Both ship in `bearded-theme-ports-zellij.zip`.
+The install scripts unpack them into `${XDG_CONFIG_HOME:-~/.config}/zellij/themes/`
+and preserve the `terminal/` subdirectory.
 
 #### ⚡ Automatic install
 
@@ -889,7 +889,9 @@ Windows, from `cmd.exe`:
 powershell -ExecutionPolicy Bypass -Command "$tmp = Join-Path ([System.IO.Path]::GetTempPath()) 'install-zellij.ps1'; Invoke-WebRequest 'https://raw.githubusercontent.com/vufly/bearded-theme-ports/master/scripts/install-zellij.ps1' -OutFile $tmp; & $tmp; Remove-Item $tmp"
 ```
 
-To install manually:
+#### Multiplexer theme
+
+If installing manually, copy the top-level theme file into your themes directory:
 
 ```bash
 mkdir -p ~/.config/zellij/themes
@@ -901,6 +903,17 @@ Then in `~/.config/zellij/config.kdl`:
 ```kdl
 theme "bearded-theme-monokai-stone"
 ```
+
+#### Terminal window colors
+
+For `zellij terminal`, paste the `terminal { ... }` block from
+`dist/zellij/terminal/bearded-theme-monokai-stone.kdl` into `config.kdl`.
+After automatic install, find the same snippet at
+`~/.config/zellij/themes/terminal/bearded-theme-monokai-stone.kdl` (or under
+`$XDG_CONFIG_HOME`). If your config already has a `terminal` block, replace or
+add only its inner `theme` block so other terminal settings stay intact.
+These overrides set foreground, background, cursor, and all 16 ANSI colors
+independently of the selected multiplexer theme.
 
 </details>
 

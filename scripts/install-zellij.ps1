@@ -27,7 +27,8 @@ try {
   Copy-Item -Path (Join-Path $ExtractDir "*") -Destination $TargetDir -Recurse -Force
 
   Write-Host "Installed Zellij themes into $TargetDir"
-  Write-Host "Activate one in your zellij config.kdl with:  theme `"<slug>`""
+  Write-Host "Activate a multiplexer theme in config.kdl with:  theme `"<slug>`""
+  Write-Host "For zellij terminal, merge the snippet from $TargetDir\terminal\<slug>.kdl into config.kdl."
 }
 finally {
   if (Test-Path $TempDir) {

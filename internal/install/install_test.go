@@ -174,6 +174,7 @@ func TestInstall_SimpleTargets_CopyDirContentsIntoConfigSubdir(t *testing.T) {
 		{target: "ghostty", distSub: "ghostty", fileName: "bearded-theme-monokai-stone", configSub: "ghostty/themes"},
 		{target: "kitty", distSub: "kitty", fileName: "bearded-theme-monokai-stone.conf", configSub: "kitty/themes"},
 		{target: "zellij", distSub: "zellij", fileName: "bearded-theme-monokai-stone.kdl", configSub: "zellij/themes"},
+		{target: "zellij", distSub: "zellij", fileName: "terminal/bearded-theme-monokai-stone.kdl", configSub: "zellij/themes"},
 	}
 
 	for _, tc := range cases {
@@ -182,11 +183,11 @@ func TestInstall_SimpleTargets_CopyDirContentsIntoConfigSubdir(t *testing.T) {
 			home := t.TempDir()
 
 			// Drop the source artifact the installer expects to find.
-			distDir := filepath.Join(root, "dist", tc.distSub)
-			if err := os.MkdirAll(distDir, 0o755); err != nil {
+			distPath := filepath.Join(root, "dist", tc.distSub, tc.fileName)
+			if err := os.MkdirAll(filepath.Dir(distPath), 0o755); err != nil {
 				t.Fatalf("MkdirAll() dist error = %v", err)
 			}
-			if err := os.WriteFile(filepath.Join(distDir, tc.fileName), []byte("payload"), 0o644); err != nil {
+			if err := os.WriteFile(distPath, []byte("payload"), 0o644); err != nil {
 				t.Fatalf("WriteFile() dist error = %v", err)
 			}
 
